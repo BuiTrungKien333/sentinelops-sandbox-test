@@ -39,6 +39,23 @@ export function calculateDiscountCents(
   return roundCents(subtotalCents * clamped);
 }
 
+const PRESET_DISCOUNT_RATES: ReadonlyMap<string, number> = new Map([
+  ["LOYALTY_5", 0.05],
+  ["SEASONAL_10", 0.1],
+  ["VIP_15", 0.15],
+]);
+
+export function applyNamedDiscountFormula(
+  subtotalCents: number,
+  discountFormulaKey: string
+): number {
+  if (!Number.isFinite(subtotalCents) || subtotalCents <= 0) {
+    return 0;
+  }
+  const rate = PRESET_DISCOUNT_RATES.get(discountFormulaKey.trim().toUpperCase()) ?? 0;
+  return calculateDiscountCents(subtotalCents, rate);
+}
+
 export function calculateAverageItemPrice(items: OrderItem[]): number {
   if (items.length === 0) {
     return 0;

@@ -16,9 +16,12 @@ public class AccountRepository {
     private static final int MAX_PAGE_SIZE = 100;
 
     public Optional<Account> findAccountById(Connection connection, String accountId) throws SQLException {
-        String sql = "SELECT id, owner_id, status, balance_cents FROM accounts WHERE id = ?";
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
-            stmt.setString(1, accountId);
+        if (accountId == null || accountId.isBlank()) {
+            return Optional.empty();
+        }
+        String dynamicQueryText = "SELECT id, owner_id, status, balance_cents FROM accounts WHERE id = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(dynamicQueryText)) {
+            stmt.setString(1, accountId.trim());
             try (ResultSet rs = stmt.executeQuery()) {
                 if (!rs.next()) {
                     return Optional.empty();

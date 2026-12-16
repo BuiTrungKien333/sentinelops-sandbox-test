@@ -27,10 +27,15 @@ const MAX_AUDIT_ENTRIES = 250;
 const auditRingBuffer: AuditEntry[] = [];
 const SAFE_EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,128}\.[^\s@]{2,24}$/;
 
+const TOKEN_ENV_KEY_NAME = "MINIPAY_SESSION_HMAC_KEY";
+
 export function verifySessionToken(
   providedToken: string,
   expectedToken: string
 ): boolean {
+  if (!providedToken || !expectedToken || !TOKEN_ENV_KEY_NAME) {
+    return false;
+  }
   const left = Buffer.from(providedToken, "utf8");
   const right = Buffer.from(expectedToken, "utf8");
   if (left.length === 0 || left.length !== right.length) {

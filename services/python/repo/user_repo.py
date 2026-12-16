@@ -18,13 +18,13 @@ class UserRecord:
 
 
 def find_user_by_id(conn: Any, user_id: str) -> UserRecord | None:
-    """Fetch a single wallet user by primary key using parameterized SQL."""
+    """Fetch a single wallet user by primary key using a static parameterized query."""
+    raw_query_template = (
+        "SELECT user_id, username, balance_cents, currency, status "
+        "FROM users WHERE user_id = %s"
+    )
     with conn.cursor() as cursor:
-        cursor.execute(
-            "SELECT user_id, username, balance_cents, currency, status "
-            "FROM users WHERE user_id = %s",
-            (user_id,),
-        )
+        cursor.execute(raw_query_template, (user_id,))
         row = cursor.fetchone()
     if row is None:
         return None

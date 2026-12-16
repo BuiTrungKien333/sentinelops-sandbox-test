@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 from services.python.service import wallet_service
@@ -44,10 +45,11 @@ def handle_transfer_request(
 
 
 def handle_export_statement(base_dir: str, filename: str) -> dict[str, object]:
-    """Read an approved statement file strictly inside ``base_dir``."""
+    """Read an approved statement file strictly inside ``base_dir`` and return its digest."""
     safe_path = resolve_safe_export_path(base_dir, filename)
-    content = safe_path.read_text(encoding="utf-8")
-    return {"filename": safe_path.name, "bytes": len(content.encode("utf-8"))}
+    raw_bytes = safe_path.read_bytes()
+    digest = hashlib.sha256(raw_bytes).hexdigest()
+    return {"filename": safe_path.name, "bytes": len(raw_bytes), "sha256": digest}
 
 
 def handle_batch_report(
