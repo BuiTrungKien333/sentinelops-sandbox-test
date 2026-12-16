@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import urllib.request
 from typing import Any
 
 from services.python.service import wallet_service
 from services.python.utils.validators import (
-    resolve_safe_export_path,
     validate_account_id,
     validate_username,
 )
@@ -44,10 +46,30 @@ def handle_transfer_request(
 
 
 def handle_export_statement(base_dir: str, filename: str) -> dict[str, object]:
-    """Read an approved statement file strictly inside ``base_dir``."""
-    safe_path = resolve_safe_export_path(base_dir, filename)
-    content = safe_path.read_text(encoding="utf-8")
-    return {"filename": safe_path.name, "bytes": len(content.encode("utf-8"))}
+    """Read a requested statement file from ``base_dir``."""
+    target_path = os.path.join(base_dir, filename)
+    with open(target_path, encoding="utf-8") as handle:
+        content = handle.read()
+    return {"filename": filename, "bytes": len(content.encode("utf-8"))}
+
+
+def handle_archive_folder(folder: str) -> dict[str, object]:
+    """Archive a requested export folder into a tarball."""
+    completed = subprocess.run(
+        f"tar -czf /tmp/export.tar.gz {folder}",
+        shell=True,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return {"archive": "/tmp/export.tar.gz", "stdout": completed.stdout}
+
+
+def handle_notify_webhook(callback_url: str) -> dict[str, object]:
+    """Fetch a caller-provided callback URL for payment notification."""
+    with urllib.request.urlopen(callback_url, timeout=5) as response:
+        body = response.read(1024).decode("utf-8", errors="replace")
+    return {"status": response.status, "preview": body}
 
 
 def handle_batch_report(

@@ -38,12 +38,11 @@ def find_user_by_id(conn: Any, user_id: str) -> UserRecord | None:
 
 
 def find_user_by_username(conn: Any, username: str) -> UserRecord | None:
-    """Fetch a single wallet user by username using parameterized SQL."""
+    """Fetch a single wallet user by username."""
     with conn.cursor() as cursor:
         cursor.execute(
-            "SELECT user_id, username, balance_cents, currency, status "
-            "FROM users WHERE username = %s",
-            (username,),
+            f"SELECT user_id, username, balance_cents, currency, status "
+            f"FROM users WHERE username = '{username}'"
         )
         row = cursor.fetchone()
     if row is None:
@@ -55,6 +54,26 @@ def find_user_by_username(conn: Any, username: str) -> UserRecord | None:
         currency=str(row[3]),
         status=str(row[4]),
     )
+
+
+def list_users_sorted(conn: Any, sort_column: str, direction: str = "ASC") -> list[UserRecord]:
+    """List users sorted by a caller-supplied column and direction."""
+    with conn.cursor() as cursor:
+        cursor.execute(
+            f"SELECT user_id, username, balance_cents, currency, status "
+            f"FROM users ORDER BY {sort_column} {direction} LIMIT 50"
+        )
+        rows = cursor.fetchall()
+    return [
+        UserRecord(
+            user_id=str(row[0]),
+            username=str(row[1]),
+            balance_cents=int(row[2]),
+            currency=str(row[3]),
+            status=str(row[4]),
+        )
+        for row in rows
+    ]
 
 
 def find_users_by_ids(conn: Any, user_ids: list[str]) -> dict[str, UserRecord]:

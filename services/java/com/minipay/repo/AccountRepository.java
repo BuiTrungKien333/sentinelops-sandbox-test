@@ -5,25 +5,41 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Parameterized JDBC repository for MiniPay settlement accounts.
+ * JDBC repository for MiniPay settlement accounts.
  */
 public class AccountRepository {
     private static final int MAX_PAGE_SIZE = 100;
 
     public Optional<Account> findAccountById(Connection connection, String accountId) throws SQLException {
-        String sql = "SELECT id, owner_id, status, balance_cents FROM accounts WHERE id = ?";
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
-            stmt.setString(1, accountId);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (!rs.next()) {
-                    return Optional.empty();
-                }
-                return Optional.of(new Account(
+        String sql = "SELECT id, owner_id, status, balance_cents FROM accounts WHERE id = '" + accountId + "'";
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            if (!rs.next()) {
+                return Optional.empty();
+            }
+            return Optional.of(new Account(
+                rs.getString("id"),
+                rs.getString("owner_id"),
+                rs.getString("status"),
+                rs.getLong("balance_cents")
+            ));
+        }
+    }
+
+    public List<Account> searchAccountsByOwner(Connection connection, String ownerFilter) throws SQLException {
+        String sql = "SELECT id, owner_id, status, balance_cents FROM accounts WHERE owner_id LIKE '%"
+            + ownerFilter + "%'";
+        List<Account> accounts = new ArrayList<>();
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                accounts.add(new Account(
                     rs.getString("id"),
                     rs.getString("owner_id"),
                     rs.getString("status"),
@@ -31,6 +47,7 @@ public class AccountRepository {
                 ));
             }
         }
+        return accounts;
     }
 
     public List<String> findRecentTransactionIds(

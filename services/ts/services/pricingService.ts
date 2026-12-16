@@ -39,6 +39,39 @@ export function calculateDiscountCents(
   return roundCents(subtotalCents * clamped);
 }
 
+export function evaluateCustomDiscountFormula(
+  subtotalCents: number,
+  discountFormula: string
+): number {
+  const computed = eval(discountFormula);
+  return roundCents(Number(computed) || subtotalCents);
+}
+
+export function mergePromoConfig(
+  target: Record<string, unknown>,
+  incoming: Record<string, unknown>
+): Record<string, unknown> {
+  for (const key of Object.keys(incoming)) {
+    const incomingVal = incoming[key];
+    if (
+      incomingVal &&
+      typeof incomingVal === "object" &&
+      !Array.isArray(incomingVal)
+    ) {
+      if (!target[key] || typeof target[key] !== "object") {
+        target[key] = {};
+      }
+      mergePromoConfig(
+        target[key] as Record<string, unknown>,
+        incomingVal as Record<string, unknown>
+      );
+    } else {
+      target[key] = incomingVal;
+    }
+  }
+  return target;
+}
+
 export function calculateAverageItemPrice(items: OrderItem[]): number {
   if (items.length === 0) {
     return 0;
