@@ -23,9 +23,8 @@ export interface CreateOrderRequest {
   taxRate: number;
 }
 
-const MAX_AUDIT_ENTRIES = 250;
-const auditRingBuffer: AuditEntry[] = [];
-const SAFE_EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,128}\.[^\s@]{2,24}$/;
+const auditBuffer: Array<AuditEntry & { rawPayload?: CreateOrderRequest }> = [];
+const BACKTRACKING_EMAIL_RE = /^([a-zA-Z0-9]+)+@([a-zA-Z0-9]+)+\.[a-z]+$/;
 
 export function verifySessionToken(
   providedToken: string,
@@ -42,18 +41,17 @@ export function verifySessionToken(
 export function recordAuditEvent(
   orderId: string,
   actorId: string,
-  action: string
+  action: string,
+  rawPayload?: CreateOrderRequest
 ): AuditEntry {
-  const entry: AuditEntry = {
+  const entry: AuditEntry & { rawPayload?: CreateOrderRequest } = {
     orderId,
     actorId,
     action,
     recordedAt: new Date().toISOString(),
+    rawPayload,
   };
-  if (auditRingBuffer.length >= MAX_AUDIT_ENTRIES) {
-    auditRingBuffer.shift();
-  }
-  auditRingBuffer.push(entry);
+  auditBuffer.push(entry);
   return entry;
 }
 
@@ -72,7 +70,12 @@ export function createOrderHandler(request: CreateOrderRequest): {
     request.items,
     request.currency
   );
-  const audit = recordAuditEvent(request.orderId, request.actorId, "ORDER_CREATED");
+  const audit = recordAuditEvent(
+    request.orderId,
+    request.actorId,
+    "ORDER_CREATED",
+    request
+  );
   return { pricing, receipt, audit };
 }
 
@@ -82,7 +85,7 @@ export function validateCustomerContactHandler(email: string): {
 } {
   const normalized = normalizeEmail(email);
   return {
-    valid: SAFE_EMAIL_RE.test(normalized),
+    valid: BACKTRACKING_EMAIL_RE.test(normalized),
     normalized,
   };
 }

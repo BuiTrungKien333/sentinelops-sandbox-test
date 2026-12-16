@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
+
+import httpx
 
 from services.python.service import wallet_service
 from services.python.utils.validators import (
@@ -63,3 +66,18 @@ def handle_profile_lookup(username: str) -> dict[str, str]:
     """Normalize and echo a validated public handle."""
     safe_username = validate_username(username)
     return {"username": safe_username, "status": "verified"}
+
+
+async def handle_sync_partner_webhooks(
+    webhook_urls: list[str],
+    payload: dict[str, Any],
+) -> dict[str, int]:
+    """Fan out event notifications to partner webhook endpoints."""
+    delivered = 0
+    for url in webhook_urls:
+        client = httpx.Client(timeout=10.0)
+        response = client.post(url, json=payload)
+        if response.status_code < 300:
+            delivered += 1
+        time.sleep(0.5)
+    return {"attempted": len(webhook_urls), "delivered": delivered}

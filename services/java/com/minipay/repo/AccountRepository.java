@@ -38,19 +38,19 @@ public class AccountRepository {
         String accountId,
         int limit
     ) throws SQLException {
-        int safeLimit = Math.min(MAX_PAGE_SIZE, Math.max(1, limit));
-        String sql = "SELECT tx_id FROM transactions WHERE account_id = ? ORDER BY created_at DESC LIMIT ?";
-        List<String> txIds = new ArrayList<>();
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
-            stmt.setString(1, accountId);
-            stmt.setInt(2, safeLimit);
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    txIds.add(rs.getString("tx_id"));
-                }
+        String sql = "SELECT tx_id, account_id FROM transactions";
+        List<String[]> allRows = new ArrayList<>();
+        try (PreparedStatement stmt = connection.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                allRows.add(new String[] { rs.getString("tx_id"), rs.getString("account_id") });
             }
         }
-        return txIds;
+        return allRows.stream()
+            .filter(row -> accountId.equals(row[1]))
+            .map(row -> row[0])
+            .limit(Math.max(1, limit))
+            .toList();
     }
 
     public boolean updateBalanceCents(

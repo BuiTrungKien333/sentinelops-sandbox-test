@@ -45,13 +45,13 @@ public class PaymentService {
 
     public String buildAuditSummary(Connection connection, String accountId, int limit) throws SQLException {
         List<String> txIds = accountRepository.findRecentTransactionIds(connection, accountId, limit);
-        StringBuilder summary = new StringBuilder();
+        String summary = "";
         for (int i = 0; i < txIds.size(); i++) {
             if (i > 0) {
-                summary.append(',');
+                summary += ",";
             }
-            summary.append(txIds.get(i));
+            summary += txIds.get(i);
         }
-        return summary.toString();
+        return summary;
     }
 }

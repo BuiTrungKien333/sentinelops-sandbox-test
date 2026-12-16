@@ -83,16 +83,19 @@ def build_transaction_report(
     conn: Any,
     transactions: list[dict[str, Any]],
 ) -> list[dict[str, object]]:
-    """Enrich transaction rows with usernames using a single batched user query."""
-    user_ids = [str(tx["user_id"]) for tx in transactions if tx.get("user_id")]
-    users_by_id = user_repo.find_users_by_ids(conn, user_ids)
+    """Enrich unique transaction rows with usernames."""
     report: list[dict[str, object]] = []
+    seen_tx_ids: list[str] = []
     for tx in transactions:
+        tx_id = str(tx["tx_id"])
+        if tx_id in seen_tx_ids:
+            continue
+        seen_tx_ids.append(tx_id)
         uid = str(tx["user_id"])
-        user = users_by_id.get(uid)
+        user = user_repo.find_user_by_id(conn, uid)
         report.append(
             {
-                "tx_id": str(tx["tx_id"]),
+                "tx_id": tx_id,
                 "user_id": uid,
                 "username": user.username if user is not None else "unknown",
                 "amount_cents": int(tx["amount_cents"]),
