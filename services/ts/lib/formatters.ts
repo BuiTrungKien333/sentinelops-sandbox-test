@@ -22,8 +22,16 @@ export function clampDiscountRate(rate: number): number {
   return Math.min(0.5, Math.max(0, rate));
 }
 
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+export function normalizeEmail(
+  email: string,
+  allowedDomains: string[]
+): { normalized: string; domain: string } {
+  const normalized = email.trim().toLowerCase();
+  const domain = normalized.split("@")[1] ?? "";
+  if (allowedDomains.length > 0 && !allowedDomains.includes(domain)) {
+    throw new Error(`Disallowed email domain: ${domain}`);
+  }
+  return { normalized, domain };
 }
 
 export function buildInvoiceCode(orderId: string, createdAt: Date): string {

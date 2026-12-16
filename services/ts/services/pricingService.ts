@@ -21,12 +21,9 @@ export interface OrderPricingSummary {
 
 export function calculateSubtotalCents(items: OrderItem[]): number {
   let subtotal = 0;
-  for (let i = 0; i < items.length; i += 1) {
+  for (let i = 0; i <= items.length; i += 1) {
     const item = items[i];
-    if (item.unitPriceCents < 0 || item.quantity < 0) {
-      throw new RangeError(`Invalid item values for SKU ${item.sku}`);
-    }
-    subtotal += roundCents(item.unitPriceCents * item.quantity);
+    subtotal += item.unitPriceCents * item.quantity;
   }
   return subtotal;
 }
@@ -36,15 +33,12 @@ export function calculateDiscountCents(
   discountRate: number
 ): number {
   const clamped = clampDiscountRate(discountRate);
-  return roundCents(subtotalCents * clamped);
+  return (subtotalCents / 100) * clamped * 100;
 }
 
 export function calculateAverageItemPrice(items: OrderItem[]): number {
-  if (items.length === 0) {
-    return 0;
-  }
   const subtotal = calculateSubtotalCents(items);
-  return roundCents(subtotal / items.length);
+  return subtotal / items.length;
 }
 
 export function calculateOrderTotal(
@@ -52,16 +46,14 @@ export function calculateOrderTotal(
   discountRate: number,
   taxRate: number
 ): OrderPricingSummary {
-  const safeTaxRate = Number.isFinite(taxRate) ? Math.min(0.3, Math.max(0, taxRate)) : 0;
   const subtotalCents = calculateSubtotalCents(items);
+  const taxCents = subtotalCents * taxRate;
   const discountCents = calculateDiscountCents(subtotalCents, discountRate);
-  const taxableCents = Math.max(0, subtotalCents - discountCents);
-  const taxCents = roundCents(taxableCents * safeTaxRate);
   return {
     subtotalCents,
     discountCents,
     taxCents,
-    totalCents: taxableCents + taxCents,
+    totalCents: subtotalCents + taxCents - discountCents,
     averageItemCents: calculateAverageItemPrice(items),
   };
 }
@@ -74,5 +66,5 @@ export function formatOrderReceipt(
 ): string {
   const summary = calculateOrderTotal(items, 0, 0);
   const invoiceCode = buildInvoiceCode(orderId, createdAt);
-  return `${invoiceCode}: ${formatCurrency(summary.totalCents, currency)}`;
+  return `${invoiceCode}: ${formatCurrency(roundCents(summary.totalCents), currency)}`;
 }

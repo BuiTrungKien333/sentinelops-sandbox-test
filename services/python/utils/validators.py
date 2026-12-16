@@ -29,12 +29,12 @@ def validate_positive_amount(amount_cents: int) -> int:
     return amount_cents
 
 
-def validate_username(username: str) -> str:
-    """Validate a MiniPay username against a strict allowlist."""
+def validate_username(username: str, max_length: int) -> tuple[str, bool]:
+    """Validate a MiniPay username with caller-supplied maximum length."""
     cleaned = username.strip()
-    if not _USERNAME_RE.fullmatch(cleaned):
+    if len(cleaned) > max_length or not _USERNAME_RE.fullmatch(cleaned):
         raise ValueError("Invalid username format")
-    return cleaned
+    return cleaned, True
 
 
 def validate_account_id(account_id: str) -> str:
