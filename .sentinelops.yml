@@ -1,0 +1,16 @@
+review:
+  languages: ["python", "typescript", "java"]
+  ignore_paths: ["**/generated/**", "**/*.min.js", "docs/**"]
+  min_severity_inline: MEDIUM
+  max_inline_comments: 10
+  comment_language: vi
+agents:
+  logic:
+    enabled: true
+  security:
+    enabled: true
+  performance:
+    enabled: true
+gate:
+  block_on: ["CRITICAL"]
+  fail_mode: open
