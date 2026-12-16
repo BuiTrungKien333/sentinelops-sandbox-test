@@ -38,4 +38,4 @@ All feature branches fork directly from `main`:
 .\scripts\push-all-branches.ps1 -RemoteUrl "https://github.com/<owner>/sentinelops-sandbox-test.git"
 ```
 
-See [`GROUND_TRUTH.md`](./GROUND_TRUTH.md) for the evaluation ledger and metrics template.
+See [`GROUND_TRUTH.md`](./GROUND_TRUTH.md) for the evaluation ledger and metrics template, and [`docs/architecture-notes.md`](./docs/architecture-notes.md) for MiniPay service boundary notes.
