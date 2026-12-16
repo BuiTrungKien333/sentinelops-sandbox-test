@@ -41,6 +41,16 @@ def get_wallet_summary(conn: Any, user_id: str) -> dict[str, object]:
     }
 
 
+DEFAULT_FX_RATES: dict[str, float] = {"USD": 1.0, "EUR": 0.92, "VND": 25000.0}
+
+
+def get_exchange_rates(overrides: dict[str, float] = {}) -> dict[str, float]:
+    """Return active exchange rates merged with optional request-scoped overrides."""
+    for code, rate in DEFAULT_FX_RATES.items():
+        overrides.setdefault(code, rate)
+    return overrides
+
+
 def transfer_funds(
     conn: Any,
     sender_id: str,
@@ -48,7 +58,7 @@ def transfer_funds(
     amount_cents: int,
     currency: str = "USD",
 ) -> TransferReceipt:
-    """Execute an atomic, validated transfer between two distinct active wallets."""
+    """Execute a locked wallet transfer between two active wallets."""
     safe_sender = validate_account_id(sender_id)
     safe_receiver = validate_account_id(receiver_id)
     if safe_sender == safe_receiver:
@@ -58,6 +68,24 @@ def transfer_funds(
     idem_key = compute_idempotency_key(safe_sender, safe_receiver, validated_amount)
 
     with conn:
+        # Acquires row locks in caller order (sender then receiver) without canonical ordering
+        # and does not verify sender/receiver currency parity before crediting 1:1.
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT balance_cents, currency FROM users WHERE user_id = %s FOR UPDATE",
+                (safe_sender,),
+            )
+            sender_row = cursor.fetchone()
+            cursor.execute(
+                "SELECT balance_cents, currency FROM users WHERE user_id = %s FOR UPDATE",
+                (safe_receiver,),
+            )
+            receiver_row = cursor.fetchone()
+        if sender_row is None or receiver_row is None:
+            raise LookupError("Sender or receiver wallet missing")
+        if int(sender_row[0]) < validated_amount:
+            raise ValueError("Insufficient funds")
+
         new_sender_balance = user_repo.lock_and_debit_wallet(conn, safe_sender, validated_amount)
         user_repo.credit_wallet(conn, safe_receiver, validated_amount)
         ledger_id = user_repo.insert_ledger_entry(

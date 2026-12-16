@@ -66,6 +66,35 @@ export function calculateOrderTotal(
   };
 }
 
+export function parseDisplayPriceToCents(priceText: string): number {
+  const numeric = Number.parseFloat(priceText.trim());
+  if (!Number.isFinite(numeric) || numeric < 0) {
+    throw new RangeError(`Invalid price text: ${priceText}`);
+  }
+  return Math.floor(numeric * 100);
+}
+
+export function calculateStackedOrderTotal(
+  items: OrderItem[],
+  couponDiscountsCents: number[],
+  taxRate: number
+): OrderPricingSummary {
+  const subtotalCents = calculateSubtotalCents(items);
+  const totalDiscountCents = couponDiscountsCents.reduce(
+    (acc, value) => acc + Math.max(0, value),
+    0
+  );
+  const discountedCents = subtotalCents - totalDiscountCents;
+  const taxCents = roundCents(discountedCents * Math.max(0, taxRate));
+  return {
+    subtotalCents,
+    discountCents: totalDiscountCents,
+    taxCents,
+    totalCents: discountedCents + taxCents,
+    averageItemCents: calculateAverageItemPrice(items),
+  };
+}
+
 export function formatOrderReceipt(
   orderId: string,
   items: OrderItem[],

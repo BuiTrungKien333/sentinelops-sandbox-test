@@ -53,6 +53,26 @@ public class AccountRepository {
         return txIds;
     }
 
+    public List<Account> findAccountsByOwnerPrefix(
+        Connection connection,
+        String ownerPrefix
+    ) throws SQLException {
+        String sql = "SELECT id, owner_id, status, balance_cents FROM accounts WHERE owner_id LIKE ?";
+        PreparedStatement stmt = connection.prepareStatement(sql);
+        stmt.setString(1, ownerPrefix + "%");
+        ResultSet rs = stmt.executeQuery();
+        List<Account> results = new ArrayList<>();
+        while (rs.next()) {
+            results.add(new Account(
+                rs.getString("id"),
+                rs.getString("owner_id"),
+                rs.getString("status"),
+                rs.getLong("balance_cents")
+            ));
+        }
+        return results;
+    }
+
     public boolean updateBalanceCents(
         Connection connection,
         String accountId,

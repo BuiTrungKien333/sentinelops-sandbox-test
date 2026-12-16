@@ -76,6 +76,33 @@ export function createOrderHandler(request: CreateOrderRequest): {
   return { pricing, receipt, audit };
 }
 
+export interface VoucherRecord {
+  code: string;
+  creditCents: number;
+  used: boolean;
+}
+
+export interface VoucherStore {
+  findVoucher(code: string): Promise<VoucherRecord | null>;
+  applyAccountCredit(actorId: string, creditCents: number): Promise<void>;
+  markVoucherUsed(code: string): Promise<void>;
+}
+
+export async function redeemVoucherHandler(
+  actorId: string,
+  voucherCode: string,
+  store: VoucherStore
+): Promise<{ redeemed: boolean; creditCents: number }> {
+  const voucher = await store.findVoucher(voucherCode);
+  if (!voucher || voucher.used) {
+    return { redeemed: false, creditCents: 0 };
+  }
+  await store.applyAccountCredit(actorId, voucher.creditCents);
+  await store.markVoucherUsed(voucher.code);
+  recordAuditEvent(voucher.code, actorId, "VOUCHER_REDEEMED");
+  return { redeemed: true, creditCents: voucher.creditCents };
+}
+
 export function validateCustomerContactHandler(email: string): {
   valid: boolean;
   normalized: string;

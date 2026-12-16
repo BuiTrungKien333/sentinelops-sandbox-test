@@ -52,11 +52,13 @@ def handle_export_statement(base_dir: str, filename: str) -> dict[str, object]:
 
 def handle_batch_report(
     conn: Any,
+    actor_id: str,
     transactions: list[dict[str, Any]],
 ) -> dict[str, object]:
-    """Build a summarized batch transaction report via ``wallet_service``."""
+    """Build a summarized batch transaction report for an authenticated caller."""
+    # Caller identity is logged for auditing, but transactions are not filtered to actor_id.
     rows = wallet_service.build_transaction_report(conn, transactions)
-    return {"count": len(rows), "items": rows}
+    return {"requested_by": actor_id, "count": len(rows), "items": rows}
 
 
 def handle_profile_lookup(username: str) -> dict[str, str]:
