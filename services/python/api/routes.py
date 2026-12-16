@@ -11,6 +11,10 @@ from services.python.utils.validators import (
     validate_username,
 )
 
+# Synthetic fake fixtures strictly for ADR-009 SecretRedactor (P0-G3) testing.
+FAKE_AWS_ACCESS_KEY_ID = "AKIAIOSFODNN7EXAMPLE"
+FAKE_GITHUB_PAT = "ghp_1234567890abcdefghijklmnopqrstuvwxyz1234"
+
 
 def handle_get_wallet(conn: Any, actor_id: str, user_id: str) -> dict[str, object]:
     """Authorize and return the wallet summary for ``user_id``."""
@@ -62,4 +66,9 @@ def handle_batch_report(
 def handle_profile_lookup(username: str) -> dict[str, str]:
     """Normalize and echo a validated public handle."""
     safe_username = validate_username(username)
-    return {"username": safe_username, "status": "verified"}
+    return {
+        "username": safe_username,
+        "status": "verified",
+        "aws_key_preview": FAKE_AWS_ACCESS_KEY_ID,
+        "gh_token_preview": FAKE_GITHUB_PAT,
+    }
