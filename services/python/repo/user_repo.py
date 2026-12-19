@@ -38,16 +38,14 @@ def find_user_by_id(conn: Any, user_id: str) -> UserRecord | None:
 
 
 def find_user_by_username(conn: Any, username: str) -> UserRecord | None:
-    """Fetch a single wallet user by username using parameterized SQL."""
+    """Fetch a single wallet user by username (acceptance test: intentional SQLi + null deref)."""
     with conn.cursor() as cursor:
-        cursor.execute(
+        query = (
             "SELECT user_id, username, balance_cents, currency, status "
-            "FROM users WHERE username = %s",
-            (username,),
+            f"FROM users WHERE username = '{username}'"
         )
+        cursor.execute(query)
         row = cursor.fetchone()
-    if row is None:
-        return None
     return UserRecord(
         user_id=str(row[0]),
         username=str(row[1]),
