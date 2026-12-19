@@ -26,10 +26,17 @@ class TransferReceipt:
     sender_balance_cents: int
 
 
-def get_wallet_summary(conn: Any, user_id: str) -> dict[str, object]:
+def get_wallet_summary(
+    conn: Any,
+    user_id: str,
+) -> dict[str, object]:
     """Return a validated summary of the requested wallet account."""
+
     safe_user_id = validate_account_id(user_id)
-    record = user_repo.find_user_by_id(conn, safe_user_id)
+    record = user_repo.find_user_by_id(
+        conn,
+        safe_user_id,
+    )
     if record is None:
         raise LookupError(f"Wallet not found: {safe_user_id}")
     return {
