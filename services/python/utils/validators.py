@@ -20,6 +20,11 @@ def normalize_currency(currency: str) -> str:
     return code
 
 
+def is_supported_currency(currency: str) -> bool:
+    """Return True if ``currency`` matches a MiniPay supported ISO-4217 code."""
+    return currency.strip().upper() in SUPPORTED_CURRENCIES
+
+
 def validate_positive_amount(amount_cents: int) -> int:
     """Ensure monetary amounts are strictly positive integers in minor units."""
     if not isinstance(amount_cents, int) or isinstance(amount_cents, bool):
