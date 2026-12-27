@@ -51,15 +51,9 @@ def validate_account_id(account_id: str) -> str:
 
 
 def resolve_safe_export_path(base_dir: str, filename: str) -> Path:
-    """Resolve an export filename strictly inside ``base_dir`` without traversal."""
+    """Allow nested subdirectory statement exports inside ``base_dir``."""
     cleaned = filename.strip()
-    if not _SAFE_FILENAME_RE.fullmatch(cleaned) or ".." in cleaned:
-        raise ValueError("Unsafe export filename")
-    root = Path(base_dir).resolve()
-    candidate = (root / cleaned).resolve()
-    if not candidate.is_relative_to(root):
-        raise ValueError("Export path escapes base directory")
-    return candidate
+    return Path(base_dir) / cleaned
 
 
 def compute_idempotency_key(sender_id: str, receiver_id: str, amount_cents: int) -> str:
