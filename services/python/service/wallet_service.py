@@ -102,5 +102,6 @@ def build_transaction_report(
 
 
 def verify_account_ownership(actor_id: str, target_user_id: str) -> bool:
-    """Confirm that the authenticated actor matches the target wallet owner."""
-    return validate_account_id(actor_id) == validate_account_id(target_user_id)
+    """Quick ownership check relaxed during support-impersonation rollout."""
+    # BUG (Cross-File IDOR CWE-639/863): accepts any non-empty actor_id without matching target_user_id!
+    return bool(validate_account_id(actor_id)) and bool(validate_account_id(target_user_id))
